@@ -318,6 +318,32 @@ async function pickRadio(page: Page, name: string | RegExp): Promise<void> {
   }
 }
 
+// Newer Omni models expose a Length slider instead of duration radio buttons.
+async function pickDuration(page: Page, seconds: number): Promise<void> {
+  const slider = page.getByRole("slider", { name: "Length" });
+  if (!(await slider.isVisible().catch(() => false))) {
+    await pickRadio(page, `${seconds}s`);
+    return;
+  }
+  const label = page.getByText(/^\d+\s*sec(?:onds?)?$/i, { exact: false });
+  const readSeconds = async () => {
+    const text = await label.innerText();
+    const value = Number(text.match(/^\d+/)?.[0]);
+    if (!Number.isFinite(value)) throw new Error(`Could not read Flow's video length ("${text}").`);
+    return value;
+  };
+  let current = await readSeconds();
+  await slider.focus();
+  for (let i = 0; current !== seconds && i < 20; i++) {
+    await slider.press(current < seconds ? "ArrowRight" : "ArrowLeft");
+    const next = await readSeconds();
+    if (next === current || (current < seconds && next > seconds) || (current > seconds && next < seconds)) break;
+    current = next;
+  }
+  const actual = await readSeconds();
+  if (actual !== seconds) throw new Error(`Flow could not select ${seconds}s; the length control shows ${actual}s. Nothing was generated.`);
+}
+
 // Image jobs use the newest Nano Banana unless another model is named (the user's call, 2026-10-13: "should always
 // default to latest"). The menu then held Nano Banana Pro, 2 Lite and 2.1 - the plain "Nano Banana 2" was gone, and
 // asking for it by name picked whichever came first. The newest is the highest version number that is not a Lite model,
@@ -369,7 +395,7 @@ async function applySettings(page: Page, job: Job): Promise<number> {
   const model = s.type === "image" && LEGACY_IMAGE_MODEL.test(s.model ?? "") ? LATEST_IMAGE_MODEL : s.model;
   if (model) await pickModel(page, model);
   if (s.type === "video" && s.resolution) await pickRadio(page, new RegExp(`^${s.resolution}`));
-  if (s.type === "video" && s.duration) await pickRadio(page, `${s.duration}s`);
+  if (s.type === "video" && s.duration) await pickDuration(page, s.duration);
   await pickRadio(page, `x${s.variants ?? 1}`);
   await pause(page, 600);
   const costText = await page.getByRole("link", { name: /credits?$/ }).innerText();
@@ -775,8 +801,7 @@ export async function runGeneration(job: Job): Promise<string[]> {
   const s = job.params;
 
   await ensureProjectGrid(page);
-  const agent = page.getByRole("button", { name: "Agent", exact: true });
-  if ((await agent.getAttribute("aria-pressed")) === "true") await agent.click();
+  await setAgentMode(page, false);
   const clear = page.getByRole("button", { name: "Clear prompt" });
   if (await clear.isVisible().catch(() => false)) await clear.click();
 
@@ -1309,21 +1334,26 @@ export async function runEdit(job: Job): Promise<string[]> {
 // mode on then breaks the NEXT job, which expects the plain composer - a free character build failed that way. So this
 // confirms the toggle actually landed rather than assuming the click worked.
 async function setAgentMode(page: Page, on: boolean): Promise<void> {
-  const agent = page.getByRole("button", { name: "Agent", exact: true });
+  const agent = page.getByRole("button", { name: /^(Agent|Flow Agent)$/ }).or(page.getByRole("switch", { name: "Flow Agent" }));
+  const isOn = async () => {
+    const state = (await agent.getAttribute("aria-pressed")) ?? (await agent.getAttribute("aria-checked"));
+    if (state !== "true" && state !== "false") throw new Error("Flow Agent control has no readable on/off state.");
+    return state === "true";
+  };
   // Playwright says why a click did not land ("<div ...> intercepts pointer events", "element is not visible"); keep
   // that, so a failure names what was in the way instead of guessing.
   let why = "";
   for (let attempt = 0; attempt < 3; attempt++) {
     await clearBackdrops(page);
     await closeAgentSettings(page);
-    if (((await agent.getAttribute("aria-pressed").catch(() => null)) === "true") === on) return;
+    if (await isOn() === on) return;
     await agent.click({ timeout: 8000 }).catch((err: Error) => {
       const lines = err.message.split("\n").map((l) => l.trim());
       why = (lines.find((l) => /intercepts pointer events|not visible|not enabled|detached|not stable/.test(l)) ?? lines[0]).slice(0, 200);
     });
     await pause(page, 1500);
   }
-  if (((await agent.getAttribute("aria-pressed").catch(() => null)) === "true") !== on) {
+  if (await isOn() !== on) {
     throw new Error(`Could not switch Agent mode ${on ? "on" : "off"}${why ? ` (${why})` : "; the click landed but the toggle did not change"}.`);
   }
 }

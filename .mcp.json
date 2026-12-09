@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "flow_2_0": {
+      "command": "node",
+      "args": ["${CLAUDE_PROJECT_DIR}/scripts/start-mcp.cjs"]
+    }
+  }
+}

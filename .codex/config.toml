@@ -1,0 +1,4 @@
+[mcp_servers.flow_2_0]
+command = "node"
+args = ["scripts/start-mcp.cjs"]
+startup_timeout_sec = 180
