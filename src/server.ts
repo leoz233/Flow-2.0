@@ -9,7 +9,9 @@ import { HOME_DIR } from "./chrome.js";
 import { OUTPUT_ROOT, shapes, type Core } from "./core.js";
 
 export const PORT = Number(process.env.FLOW_MCP_PORT ?? 8787);
-export const TOKEN_FILE = join(HOME_DIR, "token");
+// Different local ports must not overwrite each other’s authentication token.
+// Keep the default filename compatible with existing clients.
+export const TOKEN_FILE = join(HOME_DIR, PORT === 8787 ? "token" : `token-${PORT}`);
 const UPLOAD_DIR = join(HOME_DIR, "uploads");
 const STUDIO_HTML = fileURLToPath(new URL("../studio/index.html", import.meta.url));
 const MAX_UPLOAD = 200 * 1024 * 1024;
