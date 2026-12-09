@@ -27,7 +27,7 @@ The first-time bootstrap is local to this clone. Do not commit the Chrome profil
 
 ## How it works
 
-The skill directs the agent to the local MCP server. The server controls a dedicated Chrome profile and the Flow interface, so Chrome and the machine must remain running. `flow_status` checks the session, `flow_generate` queues media, and `flow_wait` returns progress and downloaded files. Other tools cover Flow assets, edits, characters, captions, narration, and local assembly. Use `max_credits` to cap each generation; the server checks Flow's current quote before submitting.
+The skill directs the agent to the local MCP server. In Codex, use only the Flow 2.0 MCP tools for Flow tasks; do not invoke Dot. If the MCP is unavailable, report the issue and fix its connection instead of switching to Dot. The server controls a dedicated Chrome profile and the Flow interface, so Chrome and the machine must remain running. `flow_status` checks the session, `flow_generate` queues media, and `flow_wait` returns progress and downloaded files. Other tools cover Flow assets, edits, characters, captions, narration, and local assembly. Use `max_credits` to cap each generation; the server checks Flow's current quote before submitting.
 
 Video length accepts whole seconds from 4 through 15; actual support is determined by the selected model and Flow interface. The slider value is checked before generation, with a fallback for older duration buttons. Veo and other models may have fixed lengths.
 
