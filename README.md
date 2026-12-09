@@ -7,8 +7,8 @@ Use Google Flow from Codex or Claude Code to generate and edit videos and images
 Requirements: Git, Node.js 22 or newer, Google Chrome, an interactive desktop, a Google account with access to Flow, and sufficient Flow credits for paid generations. Optional audio and assembly features require FFmpeg; captions may require additional tools. Model availability, duration and credit prices depend on Flow and your account.
 
 ```bash
-git clone https://github.com/leoz233/flow-2.git
-cd flow-2
+git clone https://github.com/leoz233/Flow-2.0.git
+cd Flow-2.0
 ```
 
 Open Codex or Claude Code **from this directory**. Trust the project and enable its MCP server when prompted. The first time the server starts, it runs `npm ci` and `npm run build` automatically; this requires network access and may take a few minutes. The project contains a `flow-2` skill for each client. Start a new session if the skill or MCP does not appear.
